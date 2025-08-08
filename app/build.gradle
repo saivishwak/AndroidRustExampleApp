@@ -1,0 +1,61 @@
+plugins {
+    alias(libs.plugins.android.application)
+    id("org.mozilla.rust-android-gradle.rust-android") version "0.9.6"
+}
+
+android {
+    namespace 'com.example.myapplication'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.example.myapplication"
+        minSdk 33
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+
+
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    ndkVersion "29.0.13846066"
+}
+
+/// Rust configuration
+cargo {
+    module = "./src/main/rust"
+    libname = "add"
+    targets = ["arm", "arm64", "x86", "x86_64"]
+}
+
+// Ensure Rust libraries are built before Android merges JNI libraries
+afterEvaluate {
+    android.applicationVariants.all { variant ->
+        def mergeJniLibsTask = tasks.findByName("merge${variant.name.capitalize()}JniLibFolders")
+        if (mergeJniLibsTask) {
+            mergeJniLibsTask.dependsOn 'cargoBuild'
+        }
+    }
+}
+
+configurations {
+    all {
+        exclude group: 'org.jetbrains.kotlin'
+        exclude group: 'org.jetbrains', module: 'annotations'
+    }
+}
+
+dependencies {
+    // Using minimal dependencies to avoid Kotlin issues
+    testImplementation 'junit:junit:4.13.2'
+}
